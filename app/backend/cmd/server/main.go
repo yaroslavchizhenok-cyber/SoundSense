@@ -71,7 +71,7 @@ func run() error {
 		Handler:           engine,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      155 * time.Second,
+		WriteTimeout:      handler.PredictionWriteTimeout,
 		IdleTimeout:       60 * time.Second,
 	}
 

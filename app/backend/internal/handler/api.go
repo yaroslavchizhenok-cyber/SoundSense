@@ -18,6 +18,10 @@ import (
 
 const maxFileSize = 64 << 20
 const maxRequestSize = maxFileSize + (1 << 20)
+const maxPredictionRequests = 10
+const predictionTimeout = 120 * time.Second
+const predictionQueueTimeout = (maxPredictionRequests - 1) * predictionTimeout
+const PredictionWriteTimeout = predictionQueueTimeout + predictionTimeout + 35*time.Second
 
 var audioExtensions = map[string]bool{
 	".wav": true, ".mp3": true, ".m4a": true, ".ogg": true,
@@ -25,12 +29,17 @@ var audioExtensions = map[string]bool{
 }
 
 type api struct {
-	inference *repository.Inference
-	uploads   chan struct{}
+	inference     *repository.Inference
+	uploads       chan struct{}
+	inferenceSlot chan struct{}
 }
 
 func Register(engine *gin.Engine, inference *repository.Inference) {
-	a := &api{inference: inference, uploads: make(chan struct{}, 2)}
+	a := &api{
+		inference:     inference,
+		uploads:       make(chan struct{}, maxPredictionRequests),
+		inferenceSlot: make(chan struct{}, 1),
+	}
 	engine.GET("/health", a.health)
 	v1 := engine.Group("/api/v1")
 	v1.GET("/ping", func(c *gin.Context) {
@@ -95,7 +104,23 @@ func (a *api) predict(c *gin.Context) {
 		c.JSON(status, gin.H{"error": message})
 		return
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 120*time.Second)
+	requestCtx := c.Request.Context()
+	queueCtx, stopWaiting := context.WithTimeout(requestCtx, predictionQueueTimeout)
+	select {
+	case a.inferenceSlot <- struct{}{}:
+		stopWaiting()
+		defer func() { <-a.inferenceSlot }()
+	case <-queueCtx.Done():
+		stopWaiting()
+		if requestCtx.Err() == nil {
+			c.JSON(http.StatusGatewayTimeout, gin.H{"error": "Timed out waiting for sound analysis."})
+		}
+		return
+	}
+	if requestCtx.Err() != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(requestCtx), predictionTimeout)
 	defer cancel()
 	status, result, err := a.inference.Predict(ctx, extension, audio)
 	var timeout net.Error
