@@ -1,0 +1,27 @@
+name: soundsense-backend
+
+services:
+  inference:
+    build:
+      context: .
+      target: inference
+    environment:
+      MODEL_RUN_DIR: /workspace/runs/deep_aug_set3_seed42
+    ports:
+      - "127.0.0.1:9999:9999"
+    volumes:
+      - type: bind
+        source: ../..
+        target: /workspace
+        read_only: true
+        bind:
+          create_host_path: false
+
+  api:
+    build:
+      context: .
+      target: api
+    network_mode: "service:inference"
+    environment:
+      API_HOST: "0.0.0.0"
+      PORT: "9999"

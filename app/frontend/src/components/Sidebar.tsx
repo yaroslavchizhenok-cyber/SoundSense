@@ -18,7 +18,7 @@ export function Sidebar() {
         <div className="privacy-card">
           <span className="privacy-icon">✳</span>
           <strong>Your sound stays yours</strong>
-          <p>Audio is analyzed on this device and is not recorded or sent.</p>
+          <p>SoundSense sends selected files and microphone clips to the backend for analysis.</p>
         </div>
       </div>
     </aside>

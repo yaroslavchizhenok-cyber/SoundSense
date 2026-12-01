@@ -11,3 +11,6 @@ runs/*_limit*/
 
 # Local spectrogram cache
 cache/
+
+.idea/
+.vscode/
