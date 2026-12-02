@@ -6,6 +6,14 @@ SoundSense recognizes everyday urban sounds from an uploaded recording or a live
 
 Team project for Artificial Intelligence [SOC4040], IUT, Fall 2026.
 
+## Who it is for and why
+
+- **User:** people who want to know what happens around their home while they are not listening, through a smart-home hub that keeps a log of recognised sounds and notifies the owner.
+- **Example:** a dog barks for ten minutes while nobody is home, or an engine idles outside the house at night, and the owner gets an email. Over weeks, the log also shows which noise keeps coming back (for example, street music every night), so the owner can act on it or back up a complaint.
+- **Why it matters:** without such a log, the owner only learns about these events afterwards, if at all, and has no record of them. Long-term noise also harms sleep and health (WHO, *Environmental Noise Guidelines for the European Region*, 2018).
+- **Why noise robustness is the core problem:** audio at home is never clean. An air conditioner, a TV or people talking are almost always in the background, and a model trained only on clean clips loses most of its accuracy there (macro-F1 0.70 → 0.52 at 0 dB in our experiment). That is why we train on events mixed with our own room recordings.
+- **Scope:** SoundSense is the recognition step: it names one of five sounds or answers "not sure". The smart-home connection and email alerts are not built; they show how the output is meant to be used. Sounds outside the five classes, such as a gunshot or a smoke alarm, would need new classes (future work).
+
 ## Approach
 
 1. **Data.** Events come from the public [UrbanSound8K](https://urbansounddataset.weebly.com/urbansound8k.html) dataset. The team recorded its own background noise in five places (house, kitchen, lecture, room, university) and mixed the events over it at controlled noise levels. This gives realistic noisy clips and lets us measure how accuracy falls as noise rises.
