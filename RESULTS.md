@@ -135,3 +135,46 @@ need 0.95 and leave more than half of the clips unanswered. Test results:
 
 The model says "not sure" more often on noisy clips, which is the intended behaviour.
 
+
+## 6. Limitations and future work
+
+**1. No "none of these" answer.** The model always picks one of the five classes, and "not sure"
+only helps when its confidence is low. On our five background recordings alone, with no event mixed
+in, it still gives a confident label to 65% of 2 s windows: dog bark 43% (mostly lecture, room and
+university) and air conditioner 21% (mostly house and kitchen); only 35% get "not sure". In a quiet
+home the app would therefore report sounds that did not happen. This check used the whole recordings,
+including the parts used for training, so a held-out score may be worse.
+*Future work:* add an "other / background" class, trained on our background recordings and on the
+UrbanSound8K classes we left out (siren, drilling, jackhammer, car horn, gun shot). The same step
+would add sounds a smart home should alert on, such as a gunshot.
+
+**2. Engine idling and air conditioner sound alike** (26% of all errors, section 5). A 2 s window may
+be too short to tell two steady hums apart.
+*Future work:* longer windows or averaging over several windows before answering, more examples of
+both classes, or one "hum" class if the user does not need to tell them apart.
+
+**3. One training seed per model.** Every row of the experiment table is one run with seed 42, so
+small differences between rows (for example 0.745 against 0.729 validation macro-F1) may come from
+random initialisation rather than the method. The bootstrap in section 1 only covers which test
+clips were drawn, not training randomness. The main result is large (mixed only vs original only:
++0.126 overall, +0.196 at 0 dB), but the small gaps, such as mixed only vs half / half (+0.026) and
+augmentation (+0.025), could change with another seed.
+*Future work:* train each `deep_aug` variant with three seeds and report the mean and spread.
+
+**4. The noisy test clips are our own mixes.** They use the same mixer and the same five places as
+training (different time blocks of each recording, so no audio is shared). Real rooms, microphones
+and distances were not tested, so the noisy scores are probably optimistic for a new home. The live
+microphone path has not been tested end to end.
+*Future work:* record real events with phones in places not used for training and score them with
+the same metric.
+
+**5. Little background audio.** About one minute from each of five places. The mixes repeat the same
+few minutes of noise, which limits how much variety the model sees.
+*Future work:* longer recordings from more places and at different times of day.
+
+**6. Noisy labels set a ceiling.** In 16 of the 25 most confident mistakes, a human listener could not
+confirm the label either (section 5). Part of the remaining error cannot be fixed with a better model
+on this data.
+
+**7. Scope.** Only five classes are recognised. The smart-home link and the email alerts described in
+the README are not built.
