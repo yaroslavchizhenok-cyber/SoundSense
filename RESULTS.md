@@ -121,7 +121,11 @@ the model said. Of the 9 real model mistakes, 4 are engine idling heard as air c
 I also found these two classes hard to tell apart. This supports points 1 and 3 above: part of the
 error comes from labels describing faint background sounds, and part from two classes that sound alike.
 
-**"Not sure" threshold.** The threshold is chosen on validation and only measured here:
+**"Not sure" threshold.** The threshold is chosen on validation and only measured here. Rule: the
+highest threshold that still answers at least 85% of validation clips (`python predict.py --run
+runs/deep_aug_set3_seed42 --tune-threshold`). On validation, 0.6 answers 88.2% of clips at 79.0%
+accuracy; 0.65 would answer only 84.2%. A stricter rule, such as "90% accuracy when answered", would
+need 0.95 and leave more than half of the clips unanswered. Test results:
 
 | Threshold | Clips answered (test) | Accuracy when answered | Answered at 0 dB |
 |---|---|---|---|

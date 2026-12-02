@@ -381,8 +381,8 @@
   },
   "threshold_file": {
     "threshold": 0.6,
-    "chosen_by": "set by hand: 0.6 keeps 88% of answers; higher thresholds add little accuracy",
-    "target_accuracy": null,
+    "chosen_by": "highest threshold that still answers at least 85% of validation clips",
+    "min_answered": 0.85,
     "val_answered": 0.8816986855409504,
     "val_accuracy_when_answered": 0.7901376146788991
   },

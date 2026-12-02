@@ -1,14 +1,18 @@
 """Use a trained model: the functions the app imports, plus the "not sure" threshold (Part C).
 
 Choose the threshold on the VALIDATION set (never the test set), once per final model:
-    python predict.py --run runs/deep_aug_set2_seed42 --tune-threshold
+    python predict.py --run runs/deep_aug_set3_seed42 --tune-threshold
+
+Rule: the highest threshold that still answers at least 85% of validation clips
+(--min-answered 0.85). For the final model this gives 0.6: it answers 88.2% of validation
+clips at 79.0% accuracy, while 0.65 would answer only 84.2%.
 
 Classify a 2-second, 16 kHz WAV (for a quick check):
-    python predict.py --run runs/deep_aug_set2_seed42 --file ../data/original/test/dog_bark/xxx.wav
+    python predict.py --run runs/deep_aug_set3_seed42 --file ../data/original/test/dog_bark/xxx.wav
 
 In the app (Part E):
     from predict import load_bundle, predict_scaled, decide
-    bundle = load_bundle("runs/deep_aug_set2_seed42")     # model + stats + classes + threshold
+    bundle = load_bundle("runs/deep_aug_set3_seed42")     # model + stats + classes + threshold
     probs = predict_scaled(bundle, windows)               # windows from adapter_for_app, already
                                                           # scaled with bundle["stats_file"]
     label, confidence = decide(bundle, probs.mean(axis=0))   # average the windows of one file
@@ -77,10 +81,18 @@ def predict_file(bundle, wav_path):
     return decide(bundle, probs), probs
 
 
-def tune_threshold(run_dir, target_accuracy=0.90, data_dir=data.DEFAULT_DATA_DIR,
+MIN_ANSWERED = 0.85
+
+
+def tune_threshold(run_dir, min_answered=MIN_ANSWERED, data_dir=data.DEFAULT_DATA_DIR,
                    cache_dir=data.DEFAULT_CACHE_DIR):
-    """Pick the lowest confidence threshold at which the answers the model DOES give
-    are at least target_accuracy correct on the validation set. Below it, the app says "not sure"."""
+    """Pick the HIGHEST confidence threshold at which the model still answers at least
+    min_answered of the validation clips. Below it, the app says "not sure".
+
+    Why this rule: a higher threshold makes the answers that are given more accurate, but
+    the app becomes useless if it says "not sure" too often. Fixing the share of clips that
+    must get an answer, and then taking the strictest threshold that meets it, makes the
+    choice repeatable."""
     bundle = load_bundle(run_dir)
     X, y, _ = data.load_list("valSet", data_dir, cache_dir)
     probs = predict_logmel(bundle, X[:, 0])
@@ -93,8 +105,12 @@ def tune_threshold(run_dir, target_accuracy=0.90, data_dir=data.DEFAULT_DATA_DIR
         acc = float((pred[answered] == y[answered]).mean()) if answered.any() else float("nan")
         table.append({"threshold": float(t), "answered": coverage, "accuracy_when_answered": acc})
 
-    chosen = next((r for r in table if r["accuracy_when_answered"] >= target_accuracy), table[-1])
-    result = {"threshold": chosen["threshold"], "target_accuracy": target_accuracy,
+    meeting = [r for r in table if r["answered"] >= min_answered]
+    chosen = meeting[-1] if meeting else table[0]
+    result = {"threshold": chosen["threshold"],
+              "chosen_by": f"highest threshold that still answers at least {min_answered:.0%} "
+                           f"of validation clips",
+              "min_answered": min_answered,
               "val_answered": chosen["answered"],
               "val_accuracy_when_answered": chosen["accuracy_when_answered"],
               "val_accuracy_no_threshold": float((pred == y).mean()), "table": table}
@@ -116,14 +132,15 @@ def main():
     p = argparse.ArgumentParser(description="Predict with a trained SoundSense model")
     p.add_argument("--run", required=True)
     p.add_argument("--tune-threshold", action="store_true")
-    p.add_argument("--target-accuracy", type=float, default=0.90)
+    p.add_argument("--min-answered", type=float, default=MIN_ANSWERED,
+                   help="share of validation clips that must still get an answer (default 0.85)")
     p.add_argument("--file", help="a 2 s, 16 kHz WAV clip to classify")
     p.add_argument("--data-dir", default=str(data.DEFAULT_DATA_DIR))
     p.add_argument("--cache-dir", default=str(data.DEFAULT_CACHE_DIR))
     args = p.parse_args()
 
     if args.tune_threshold:
-        tune_threshold(args.run, args.target_accuracy, args.data_dir, args.cache_dir)
+        tune_threshold(args.run, args.min_answered, args.data_dir, args.cache_dir)
     if args.file:
         bundle = load_bundle(args.run)
         (label, conf), probs = predict_file(bundle, args.file)

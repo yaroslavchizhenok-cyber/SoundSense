@@ -227,7 +227,7 @@ def main():
                                         "mean_when_wrong": round(float(conf[~ok].mean()), 4),
                                         "errors_with_conf_ge_0.9": int(((~ok) & (conf >= 0.9)).sum())},
                          "clean_accuracy_by_salience": sal},
-        "threshold_file": {k: thr_file.get(k) for k in ("threshold", "chosen_by", "target_accuracy",
+        "threshold_file": {k: thr_file.get(k) for k in ("threshold", "chosen_by", "min_answered",
                                                         "val_answered", "val_accuracy_when_answered")}
                           if thr_file else None,
         "not_sure_on_test": reject,
