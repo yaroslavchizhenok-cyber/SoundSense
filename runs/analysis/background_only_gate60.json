@@ -1,0 +1,284 @@
+{
+  "run": "runs/deep_aug_set3_seed42",
+  "threshold": 0.6,
+  "silence_db": -60.0,
+  "by_place": {
+    "house": {
+      "held_out": {
+        "windows": 12,
+        "silent": 8,
+        "not_sure": 2,
+        "false_alarm": 2,
+        "false_alarm_rate": 0.1667,
+        "answered_as": {
+          "dog_bark": 2
+        },
+        "mean_confidence": 0.6139
+      },
+      "test": {
+        "windows": 6,
+        "silent": 4,
+        "not_sure": 0,
+        "false_alarm": 2,
+        "false_alarm_rate": 0.3333,
+        "answered_as": {
+          "dog_bark": 2
+        },
+        "mean_confidence": 0.6827
+      },
+      "val": {
+        "windows": 6,
+        "silent": 4,
+        "not_sure": 2,
+        "false_alarm": 0,
+        "false_alarm_rate": 0.0,
+        "answered_as": {},
+        "mean_confidence": 0.5451
+      },
+      "train": {
+        "windows": 35,
+        "silent": 28,
+        "not_sure": 3,
+        "false_alarm": 4,
+        "false_alarm_rate": 0.1143,
+        "answered_as": {
+          "dog_bark": 4
+        },
+        "mean_confidence": 0.6344
+      }
+    },
+    "kitchen": {
+      "held_out": {
+        "windows": 12,
+        "silent": 12,
+        "not_sure": 0,
+        "false_alarm": 0,
+        "false_alarm_rate": 0.0,
+        "answered_as": {},
+        "mean_confidence": 0.6732
+      },
+      "test": {
+        "windows": 6,
+        "silent": 6,
+        "not_sure": 0,
+        "false_alarm": 0,
+        "false_alarm_rate": 0.0,
+        "answered_as": {},
+        "mean_confidence": 0.6102
+      },
+      "val": {
+        "windows": 6,
+        "silent": 6,
+        "not_sure": 0,
+        "false_alarm": 0,
+        "false_alarm_rate": 0.0,
+        "answered_as": {},
+        "mean_confidence": 0.7363
+      },
+      "train": {
+        "windows": 35,
+        "silent": 32,
+        "not_sure": 1,
+        "false_alarm": 2,
+        "false_alarm_rate": 0.0571,
+        "answered_as": {
+          "street_music": 2
+        },
+        "mean_confidence": 0.6697
+      }
+    },
+    "lecture": {
+      "held_out": {
+        "windows": 12,
+        "silent": 0,
+        "not_sure": 4,
+        "false_alarm": 8,
+        "false_alarm_rate": 0.6667,
+        "answered_as": {
+          "dog_bark": 8
+        },
+        "mean_confidence": 0.7121
+      },
+      "test": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 4,
+        "false_alarm": 2,
+        "false_alarm_rate": 0.3333,
+        "answered_as": {
+          "dog_bark": 2
+        },
+        "mean_confidence": 0.5661
+      },
+      "val": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 0,
+        "false_alarm": 6,
+        "false_alarm_rate": 1.0,
+        "answered_as": {
+          "dog_bark": 6
+        },
+        "mean_confidence": 0.8581
+      },
+      "train": {
+        "windows": 35,
+        "silent": 0,
+        "not_sure": 10,
+        "false_alarm": 25,
+        "false_alarm_rate": 0.7143,
+        "answered_as": {
+          "dog_bark": 23,
+          "air_conditioner": 2
+        },
+        "mean_confidence": 0.6818
+      }
+    },
+    "room": {
+      "held_out": {
+        "windows": 12,
+        "silent": 0,
+        "not_sure": 3,
+        "false_alarm": 9,
+        "false_alarm_rate": 0.75,
+        "answered_as": {
+          "dog_bark": 9
+        },
+        "mean_confidence": 0.7302
+      },
+      "test": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 0,
+        "false_alarm": 6,
+        "false_alarm_rate": 1.0,
+        "answered_as": {
+          "dog_bark": 6
+        },
+        "mean_confidence": 0.7771
+      },
+      "val": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 3,
+        "false_alarm": 3,
+        "false_alarm_rate": 0.5,
+        "answered_as": {
+          "dog_bark": 3
+        },
+        "mean_confidence": 0.6833
+      },
+      "train": {
+        "windows": 32,
+        "silent": 0,
+        "not_sure": 4,
+        "false_alarm": 28,
+        "false_alarm_rate": 0.875,
+        "answered_as": {
+          "dog_bark": 26,
+          "air_conditioner": 2
+        },
+        "mean_confidence": 0.8139
+      }
+    },
+    "university": {
+      "held_out": {
+        "windows": 12,
+        "silent": 0,
+        "not_sure": 3,
+        "false_alarm": 9,
+        "false_alarm_rate": 0.75,
+        "answered_as": {
+          "dog_bark": 8,
+          "air_conditioner": 1
+        },
+        "mean_confidence": 0.7028
+      },
+      "test": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 1,
+        "false_alarm": 5,
+        "false_alarm_rate": 0.8333,
+        "answered_as": {
+          "dog_bark": 5
+        },
+        "mean_confidence": 0.7715
+      },
+      "val": {
+        "windows": 6,
+        "silent": 0,
+        "not_sure": 2,
+        "false_alarm": 4,
+        "false_alarm_rate": 0.6667,
+        "answered_as": {
+          "dog_bark": 3,
+          "air_conditioner": 1
+        },
+        "mean_confidence": 0.6341
+      },
+      "train": {
+        "windows": 35,
+        "silent": 1,
+        "not_sure": 14,
+        "false_alarm": 20,
+        "false_alarm_rate": 0.5714,
+        "answered_as": {
+          "dog_bark": 19,
+          "air_conditioner": 1
+        },
+        "mean_confidence": 0.6772
+      }
+    }
+  },
+  "total": {
+    "held_out": {
+      "windows": 60,
+      "silent": 20,
+      "not_sure": 12,
+      "false_alarm": 28,
+      "false_alarm_rate": 0.4667,
+      "answered_as": {
+        "dog_bark": 27,
+        "air_conditioner": 1
+      },
+      "mean_confidence": 0.6865
+    },
+    "test": {
+      "windows": 30,
+      "silent": 10,
+      "not_sure": 5,
+      "false_alarm": 15,
+      "false_alarm_rate": 0.5,
+      "answered_as": {
+        "dog_bark": 15
+      },
+      "mean_confidence": 0.6815
+    },
+    "val": {
+      "windows": 30,
+      "silent": 10,
+      "not_sure": 7,
+      "false_alarm": 13,
+      "false_alarm_rate": 0.4333,
+      "answered_as": {
+        "dog_bark": 12,
+        "air_conditioner": 1
+      },
+      "mean_confidence": 0.6914
+    },
+    "train": {
+      "windows": 172,
+      "silent": 61,
+      "not_sure": 32,
+      "false_alarm": 79,
+      "false_alarm_rate": 0.4593,
+      "answered_as": {
+        "dog_bark": 72,
+        "air_conditioner": 5,
+        "street_music": 2
+      },
+      "mean_confidence": 0.6933
+    }
+  }
+}

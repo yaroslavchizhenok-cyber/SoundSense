@@ -139,11 +139,24 @@ The model says "not sure" more often on noisy clips, which is the intended behav
 ## 6. Limitations and future work
 
 **1. No "none of these" answer.** The model always picks one of the five classes, and "not sure"
-only helps when its confidence is low. On our five background recordings alone, with no event mixed
-in, it still gives a confident label to 65% of 2 s windows: dog bark 43% (mostly lecture, room and
-university) and air conditioner 21% (mostly house and kitchen); only 35% get "not sure". In a quiet
-home the app would therefore report sounds that did not happen. This check used the whole recordings,
-including the parts used for training, so a held-out score may be worse.
+only helps when its confidence is low. To measure this, `background_test.py` runs the app's own
+preprocessing and the final model on our five background recordings with no event mixed in. It uses
+only the validation and test blocks of each recording, which were never mixed into a training clip:
+60 windows of 2 s (12 per place). The ideal answer for every window is "silent" or "not sure".
+
+| Silence gate | Silent | "Not sure" | Wrong label (false alarm) | Wrong labels |
+|---|---|---|---|---|
+| −50 dBFS (`adapter_for_app.py`) | 36 | 8 | 16 (27%) | all dog bark |
+| −60 dBFS (deployed backend) | 20 | 12 | 28 (47%) | 27 dog bark, 1 air conditioner |
+
+The silence gate does most of the work: the quiet house and kitchen recordings are skipped almost
+entirely. But once a window is loud enough to be classified, the model names a sound in about 70% of
+cases (16 of 24 at −50 dBFS, 28 of 40 at −60 dBFS), nearly always "dog bark". Lecture, room and
+university are the worst places (67–75% false alarms at −60 dBFS). The training blocks of the same
+recordings give the same picture (46% at −60 dBFS), so this is a general gap, not an effect of
+held-out audio. In a home, the app would report a dog barking when people are just talking. Results:
+`runs/analysis/background_only.json` and `background_only_gate60.json`. The two gate values also
+show that the app and the deployed backend currently disagree on the silence gate (−50 vs −60 dBFS).
 *Future work:* add an "other / background" class, trained on our background recordings and on the
 UrbanSound8K classes we left out (siren, drilling, jackhammer, car horn, gun shot). The same step
 would add sounds a smart home should alert on, such as a gunshot.

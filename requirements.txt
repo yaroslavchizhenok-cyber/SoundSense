@@ -1,0 +1,7 @@
+# Python 3.12. Versions are the ones the results were produced and checked with.
+# PyTorch CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy>=2.5
+scipy>=1.18          # baselines.py (DCT for MFCCs)
+torch>=2.15          # models, training, prediction
+scikit-learn>=1.9    # baselines.py (logistic regression)
+matplotlib>=3.11     # plots in evaluate.py and analysis.py
