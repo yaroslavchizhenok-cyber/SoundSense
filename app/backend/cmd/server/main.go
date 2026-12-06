@@ -15,8 +15,10 @@ import (
 
 	"soundsense/backend/internal/handler"
 	"soundsense/backend/internal/repository"
+	"soundsense/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -29,6 +31,10 @@ func main() {
 }
 
 func run() error {
+	if err := godotenv.Load("../.env"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("load app .env: %w", err)
+	}
+
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
@@ -54,11 +60,11 @@ func run() error {
 		c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"error": "Internal API error."})
 	}))
 	engine.Use(handler.LocalCORS)
-	handler.Register(engine, inference)
+	handler.Register(engine, service.NewInference(inference))
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		port = "9999"
+		port = "8888"
 	}
 
 	host := os.Getenv("API_HOST")
@@ -71,7 +77,7 @@ func run() error {
 		Handler:           engine,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      handler.PredictionWriteTimeout,
+		WriteTimeout:      service.PredictionWriteTimeout,
 		IdleTimeout:       60 * time.Second,
 	}
 
