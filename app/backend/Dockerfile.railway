@@ -1,0 +1,22 @@
+FROM golang:1.26.3 AS go-build
+WORKDIR /src
+COPY app/backend/go.mod app/backend/go.sum ./
+RUN go mod download
+COPY app/backend/cmd ./cmd
+COPY app/backend/internal ./internal
+RUN CGO_ENABLED=0 go build -trimpath -o /out/soundsense-api ./cmd/server
+
+FROM python:3.12-slim
+ENV API_HOST=0.0.0.0 PORT=9999 INFERENCE_PORT=8001 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 MPLCONFIGDIR=/tmp/soundsense-matplotlib
+RUN apt-get update && apt-get install --yes --no-install-recommends bash ffmpeg tini && rm -rf /var/lib/apt/lists/*
+COPY app/backend/requirements.txt /tmp/requirements.txt
+RUN python -m pip install --index-url https://download.pytorch.org/whl/cpu torch && python -m pip install -r /tmp/requirements.txt
+WORKDIR /workspace
+COPY adapter_for_app.py data.py evaluate.py features.py model.py predict.py synthesizer.py ./
+COPY runs/deep_aug_set3_seed42/best.pth runs/deep_aug_set3_seed42/threshold.json ./runs/deep_aug_set3_seed42/
+COPY app/backend/inference_service.py ./app/backend/
+COPY --from=go-build /out/soundsense-api /usr/local/bin/soundsense-api
+USER 10001:10001
+EXPOSE 9999
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["bash", "-c", "python -B app/backend/inference_service.py & inference=$!; soundsense-api & api=$!; stop() { kill -TERM $api $inference 2>/dev/null || true; wait $api $inference 2>/dev/null || true; }; trap 'stop; exit 0' TERM INT; wait -n $api $inference; stop; exit 1"]
