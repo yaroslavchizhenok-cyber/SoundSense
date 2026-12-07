@@ -4,24 +4,22 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"mime"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"soundsense/backend/internal/repository"
+	"soundsense/backend/internal/service"
 
 	"github.com/gin-gonic/gin"
 )
 
 const maxFileSize = 64 << 20
 const maxRequestSize = maxFileSize + (1 << 20)
-const maxPredictionRequests = 10
-const predictionTimeout = 120 * time.Second
-const predictionQueueTimeout = (maxPredictionRequests - 1) * predictionTimeout
-const PredictionWriteTimeout = predictionQueueTimeout + predictionTimeout + 35*time.Second
 
 var audioExtensions = map[string]bool{
 	".wav": true, ".mp3": true, ".m4a": true, ".ogg": true,
@@ -29,16 +27,14 @@ var audioExtensions = map[string]bool{
 }
 
 type api struct {
-	inference     *repository.Inference
-	uploads       chan struct{}
-	inferenceSlot chan struct{}
+	inference *service.Inference
+	uploads   chan struct{}
 }
 
-func Register(engine *gin.Engine, inference *repository.Inference) {
+func Register(engine *gin.Engine, inference *service.Inference) {
 	a := &api{
-		inference:     inference,
-		uploads:       make(chan struct{}, maxPredictionRequests),
-		inferenceSlot: make(chan struct{}, 1),
+		inference: inference,
+		uploads:   make(chan struct{}, service.MaxPredictionRequests),
 	}
 	engine.GET("/health", a.health)
 	v1 := engine.Group("/api/v1")
@@ -52,7 +48,13 @@ func Register(engine *gin.Engine, inference *repository.Inference) {
 func LocalCORS(c *gin.Context) {
 	c.Writer.Header().Add("Vary", "Origin")
 	origin := c.GetHeader("Origin")
-	if origin == "http://localhost:5173" || origin == "http://127.0.0.1:5173" {
+	if origin != "" {
+		frontendOrigin := strings.TrimSpace(os.Getenv("FRONTEND_ORIGIN"))
+		if origin != "http://localhost:5177" && origin != "http://127.0.0.1:5177" &&
+			!(strings.HasPrefix(frontendOrigin, "https://") && origin == frontendOrigin) {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Origin is not allowed."})
+			return
+		}
 		c.Header("Access-Control-Allow-Origin", origin)
 		if c.Request.Method == http.MethodOptions && c.GetHeader("Access-Control-Request-Method") != "" {
 			c.Header("Access-Control-Allow-Methods", "GET, POST")
@@ -61,17 +63,11 @@ func LocalCORS(c *gin.Context) {
 			return
 		}
 	}
-	if origin != "" && origin != "http://localhost:5173" && origin != "http://127.0.0.1:5173" {
-		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "Origin is not allowed."})
-		return
-	}
 	c.Next()
 }
 
 func (a *api) health(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
-	defer cancel()
-	ready := a.inference.Health(ctx)
+	ready := a.inference.Health(c.Request.Context())
 	status := http.StatusOK
 	if !ready {
 		status = http.StatusServiceUnavailable
@@ -80,9 +76,7 @@ func (a *api) health(c *gin.Context) {
 }
 
 func (a *api) classes(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
-	defer cancel()
-	classes, err := a.inference.Classes(ctx)
+	classes, err := a.inference.Classes(c.Request.Context())
 	if err != nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Inference service is unavailable."})
 		return
@@ -99,32 +93,32 @@ func (a *api) predict(c *gin.Context) {
 		return
 	}
 
+	uploadStarted := time.Now()
 	audio, extension, status, message := readUpload(c)
+	uploadDuration := time.Since(uploadStarted)
 	if status != 0 {
 		c.JSON(status, gin.H{"error": message})
 		return
 	}
 	requestCtx := c.Request.Context()
-	queueCtx, stopWaiting := context.WithTimeout(requestCtx, predictionQueueTimeout)
-	select {
-	case a.inferenceSlot <- struct{}{}:
-		stopWaiting()
-		defer func() { <-a.inferenceSlot }()
-	case <-queueCtx.Done():
-		stopWaiting()
-		if requestCtx.Err() == nil {
-			c.JSON(http.StatusGatewayTimeout, gin.H{"error": "Timed out waiting for sound analysis."})
-		}
+	status, result, timing, err := a.inference.Predict(requestCtx, extension, audio)
+	defer func() {
+		slog.Info("prediction timing",
+			"upload_ms", float64(uploadDuration)/float64(time.Millisecond),
+			"queue_ms", float64(timing.Queue)/float64(time.Millisecond),
+			"inference_ms", float64(timing.Inference)/float64(time.Millisecond),
+			"status", c.Writer.Status(),
+			"client_cancelled", requestCtx.Err() != nil,
+		)
+	}()
+	if errors.Is(err, context.Canceled) && requestCtx.Err() != nil {
 		return
 	}
-	if requestCtx.Err() != nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(requestCtx), predictionTimeout)
-	defer cancel()
-	status, result, err := a.inference.Predict(ctx, extension, audio)
 	var timeout net.Error
 	switch {
+	case errors.Is(err, service.ErrPredictionQueueTimeout):
+		c.Header("Retry-After", "3")
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Sound analysis is busy. Try again in a few seconds."})
 	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &timeout) && timeout.Timeout():
 		c.JSON(http.StatusGatewayTimeout, gin.H{"error": "Inference timed out."})
 	case err != nil:

@@ -6,9 +6,14 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envDir: path.resolve(import.meta.dirname, '..'),
+  server: {
+    port: 5177,
+    strictPort: true,
+  },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
 })

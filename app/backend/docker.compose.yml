@@ -8,7 +8,7 @@ services:
     environment:
       MODEL_RUN_DIR: /workspace/runs/deep_aug_set3_seed42
     ports:
-      - "127.0.0.1:9999:9999"
+      - "127.0.0.1:${PORT:-8888}:8888"
     volumes:
       - type: bind
         source: ../..
@@ -24,4 +24,4 @@ services:
     network_mode: "service:inference"
     environment:
       API_HOST: "0.0.0.0"
-      PORT: "9999"
+      PORT: "8888"

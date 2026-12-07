@@ -14,3 +14,5 @@ cache/
 
 .idea/
 .vscode/
+
+./Dockerfile.railway

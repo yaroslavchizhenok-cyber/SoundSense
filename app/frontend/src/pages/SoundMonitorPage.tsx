@@ -124,6 +124,8 @@ export function SoundMonitorPage() {
       analyser.fftSize = 4096
       source.connect(analyser)
       const samples = new Float32Array(analyser.fftSize)
+      let envelope = 0
+      let wavePhase = 0
       const recorder = new MediaRecorder(stream, { mimeType: format.mimeType })
       const chunks: Blob[] = []
       recorderRef.current = recorder
@@ -157,27 +159,23 @@ export function SoundMonitorPage() {
       let lastMeterFrame = -Infinity
       const monitor = (time: number) => {
         frameRef.current = requestAnimationFrame(monitor)
-        if (time - lastMeterFrame < 45) return
+        const elapsed = time - lastMeterFrame
+        if (elapsed < 45) return
         lastMeterFrame = time
         analyser.getFloatTimeDomainData(samples)
         let totalPower = 0
-        const heights = Array.from({ length: waveformBarCount }, (_, index) => {
-          const start = Math.floor(index * samples.length / waveformBarCount)
-          const end = Math.floor((index + 1) * samples.length / waveformBarCount)
-          let power = 0
-          for (let sample = start; sample < end; sample++) {
-            power += samples[sample] ** 2
-          }
-          totalPower += power
-          const rms = Math.sqrt(power / (end - start))
-          const level = rms / (rms + 0.008)
-          const phase = index * 0.78 - time / 210 + 0.35 * Math.sin(index * 0.41)
-          const peak = Math.abs(Math.sin(phase)) ** 1.7
-          const amplitude = 12 + 48 * level
-          return 7 + amplitude * (0.14 + 0.86 * peak)
-        })
-        setBarHeights(heights)
-        const decibels = 10 * Math.log10(Math.max(totalPower / samples.length, 1e-8))
+        for (const sample of samples) totalPower += sample ** 2
+        const rms = Math.sqrt(totalPower / samples.length)
+        const decibels = 20 * Math.log10(Math.max(rms, 0.0001))
+        const loudness = Math.min(1, Math.max(0, (decibels + 62) / 38)) ** 1.35
+        envelope += (loudness - envelope) * (loudness > envelope ? 0.85 : 0.55)
+        wavePhase = (wavePhase + Math.min(elapsed, 60) * envelope * 0.007) % Math.PI
+
+        setBarHeights(Array.from({ length: waveformBarCount }, (_, index) => {
+          const phase = index * 0.78 - wavePhase + 0.35 * Math.sin(index * 0.41)
+          const crest = Math.abs(Math.sin(phase)) ** 1.7
+          return 5 + 46 * envelope * (0.14 + 0.86 * crest)
+        }))
         const now = Date.now()
         if (decibels >= -60) {
           lastSoundRef.current = now
@@ -253,7 +251,7 @@ export function SoundMonitorPage() {
           <div><span className="waveform-kicker">SOUND ACTIVITY</span><strong>{mode === 'off' ? 'Your soundscape' : soundDetected ? 'Sound detected' : mode === 'waiting' ? 'Quiet moment' : 'Listening now'}</strong></div>
           <span className="waveform-time">{mode === 'off' ? '-' : 'LIVE'}</span>
         </div>
-        <div className={'waveform-bars' + (mode === 'off' ? ' bars-off' : mode === 'waiting' ? ' bars-waiting' : '')} aria-label="Live sound level visualization">
+        <div className={'waveform-bars' + (mode === 'off' ? ' bars-off' : mode === 'waiting' ? ' bars-waiting' : '')} aria-label="Live microphone waveform over time">
           {Array.from({ length: waveformBarCount }, (_, index) => {
             const idleHeight = 7 + Math.abs(Math.sin(index * 0.72)) * 8
             const barHeight = mode === 'off' ? idleHeight : barHeights[index] ?? 7

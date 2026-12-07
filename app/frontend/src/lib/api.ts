@@ -1,5 +1,7 @@
-const defaultApiBase = import.meta.env.DEV ? 'http://127.0.0.1:9999/api/v1' : '/api/v1'
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || defaultApiBase).replace(new RegExp('/+$'), '')
+const defaultApiBase = import.meta.env.DEV
+  ? import.meta.env.VITE_LOCAL_API_BASE_URL
+  : import.meta.env.VITE_HOSTED_API_BASE_URL
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || defaultApiBase || '').trim().replace(/\/+$/, '')
 
 type ApiRequestOptions = Omit<RequestInit, 'body'> & { body?: unknown }
 
@@ -12,6 +14,7 @@ type Prediction = {
 }
 
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  if (!API_BASE_URL) throw new Error('SoundSense API URL is missing. Set VITE_API_BASE_URL.')
   const { body, headers: requestHeaders, ...init } = options
   const headers = new Headers(requestHeaders)
   let requestBody: BodyInit | undefined
