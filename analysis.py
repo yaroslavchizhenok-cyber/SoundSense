@@ -7,7 +7,8 @@ runs/<final>/threshold.json and data/testSet.csv. It never runs a model, so it d
 test set again (data_manual rule 2).
 
 Output in runs/analysis/:
-    analysis.json            every number quoted in RESULTS.md
+    analysis.json            every number quoted in RESULTS.md (significance is checked twice:
+                             resampling test events, and resampling whole source recordings)
     snr_curves.png           macro-F1 vs noise level for the key comparison + baselines
     per_class_f1.png         per-class F1 of the final model at each noise level
     errors_by_place.png      error rate of the final model per background place
@@ -67,14 +68,21 @@ def event_key(test_row):
     return test_row["source_file"]
 
 
-def paired_bootstrap(run_a, run_b, test_rows, conds=None):
-    """Difference in macro-F1 (a - b) with a 95% interval, resampling test events."""
+def recording_key(test_row):
+    """All clips cut from one Freesound recording share a key (the fsID, the first number of the
+    UrbanSound8K file name). Slices of one recording sound alike, so this is the stricter grouping."""
+    return test_row["source_file"].split("-")[0]
+
+
+def paired_bootstrap(run_a, run_b, test_rows, conds=None, key=event_key):
+    """Difference in macro-F1 (a - b) with a 95% interval, resampling whole groups of test clips
+    (by default events; pass key=recording_key to resample whole source recordings)."""
     a, b = load_preds(run_a), load_preds(run_b)
     assert [r["file"] for r in a] == [r["file"] for r in b] == [r["file"] for r in test_rows]
     idx = [i for i, r in enumerate(test_rows) if conds is None or r["condition"] in conds]
     groups = defaultdict(list)
     for i in idx:
-        groups[event_key(test_rows[i])].append(i)
+        groups[key(test_rows[i])].append(i)
     keys = list(groups)
     ya = np.array([CLASSES.index(r["true"]) for r in a])
     pa = np.array([CLASSES.index(r["pred"]) for r in a])
@@ -89,7 +97,8 @@ def paired_bootstrap(run_a, run_b, test_rows, conds=None):
     lo, hi = np.percentile(diffs, [2.5, 97.5])
     return {"a": run_a, "b": run_b, "conditions": conds or "all", "diff": round(float(point), 4),
             "ci95": [round(float(lo), 4), round(float(hi), 4)],
-            "significant": bool(lo > 0 or hi < 0), "n_events": len(keys)}
+            "significant": bool(lo > 0 or hi < 0),
+            ("n_events" if key is event_key else "n_recordings"): len(keys)}
 
 
 def main():
@@ -125,6 +134,7 @@ def main():
         ("deep_aug_set1_seed42", "baseline_mfcc_lr_set1", None),
     ]
     sig = [paired_bootstrap(a, b, test_rows, c) for a, b, c in comparisons]
+    sig_rec = [paired_bootstrap(a, b, test_rows, c, key=recording_key) for a, b, c in comparisons]
 
     # ---------------------------------------------------------------- 3. noise sanity check
     sanity = {}
@@ -218,6 +228,7 @@ def main():
         "selection_rule": "highest validation macro-F1 among CNN checkpoints (test set not used to choose)",
         "validation_ranking": [(k, round(cnns[k]["summary"]["best_val_macro_f1"], 4)) for k in val_rank],
         "significance": sig,
+        "significance_by_recording": sig_rec,
         "noise_sanity": sanity,
         "final_errors": {"n_errors": len(errors), "n_test": len(preds), "top_confusions": top_pairs,
                          "per_condition": per_cond_pairs, "by_place": by_place,

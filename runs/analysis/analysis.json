@@ -165,6 +165,148 @@
       "n_events": 493
     }
   ],
+  "significance_by_recording": [
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set1_seed42",
+      "conditions": "all",
+      "diff": 0.1257,
+      "ci95": [
+        0.0798,
+        0.2023
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set2_seed42",
+      "conditions": "all",
+      "diff": 0.0258,
+      "ci95": [
+        -0.0094,
+        0.0787
+      ],
+      "significant": false,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set2_seed42",
+      "b": "deep_aug_set1_seed42",
+      "conditions": "all",
+      "diff": 0.0999,
+      "ci95": [
+        0.0563,
+        0.1554
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set1_seed42",
+      "conditions": [
+        "clean"
+      ],
+      "diff": 0.093,
+      "ci95": [
+        0.0337,
+        0.19
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set2_seed42",
+      "conditions": [
+        "clean"
+      ],
+      "diff": 0.0183,
+      "ci95": [
+        -0.0234,
+        0.0838
+      ],
+      "significant": false,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set1_seed42",
+      "conditions": [
+        "snr0"
+      ],
+      "diff": 0.196,
+      "ci95": [
+        0.1168,
+        0.2572
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "deep_aug_set2_seed42",
+      "conditions": [
+        "snr0"
+      ],
+      "diff": 0.0416,
+      "ci95": [
+        -0.0204,
+        0.104
+      ],
+      "significant": false,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set2_seed42",
+      "b": "deep_set2_seed42",
+      "conditions": "all",
+      "diff": 0.025,
+      "ci95": [
+        -0.0288,
+        0.0713
+      ],
+      "significant": false,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_set2_seed42",
+      "b": "small_set2_seed42",
+      "conditions": "all",
+      "diff": 0.0935,
+      "ci95": [
+        0.0434,
+        0.1615
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set3_seed42",
+      "b": "baseline_mfcc_lr_set3",
+      "conditions": "all",
+      "diff": 0.1422,
+      "ci95": [
+        0.0427,
+        0.2163
+      ],
+      "significant": true,
+      "n_recordings": 79
+    },
+    {
+      "a": "deep_aug_set1_seed42",
+      "b": "baseline_mfcc_lr_set1",
+      "conditions": "all",
+      "diff": 0.0255,
+      "ci95": [
+        -0.0963,
+        0.1076
+      ],
+      "significant": false,
+      "n_recordings": 79
+    }
+  ],
   "noise_sanity": {
     "baseline_mfcc_lr_set1": {
       "clean_minus_snr0": 0.1472,

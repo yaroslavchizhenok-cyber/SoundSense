@@ -1,6 +1,6 @@
 # SoundSense
 
-SoundSense recognizes everyday urban sounds from an uploaded recording or a live microphone. It classifies each 2-second window of audio into one of five classes:
+SoundSense recognizes everyday urban sounds from an uploaded recording or a live microphone. It splits the audio into 2-second windows, scores each one, and averages them into one label for the recording, out of five classes:
 
 **engine idling · air conditioner · dog bark · children playing · street music**
 
@@ -11,7 +11,7 @@ Team project for Artificial Intelligence [SOC4040], IUT, Fall 2026.
 - **User:** people who want to know what happens around their home while they are not listening, through a smart-home hub that keeps a log of recognised sounds and notifies the owner.
 - **Example:** a dog barks for ten minutes while nobody is home, or an engine idles outside the house at night, and the owner gets an email. Over weeks, the log also shows which noise keeps coming back (for example, street music every night), so the owner can act on it or back up a complaint.
 - **Why it matters:** without such a log, the owner only learns about these events afterwards, if at all, and has no record of them. Long-term noise also harms sleep and health (WHO, *Environmental Noise Guidelines for the European Region*, 2018).
-- **Why noise robustness is the core problem:** audio at home is never clean. An air conditioner, a TV or people talking are almost always in the background, and a model trained only on clean clips loses most of its accuracy there (macro-F1 0.70 → 0.52 at 0 dB in our experiment). That is why we train on events mixed with our own room recordings.
+- **Why noise robustness is the core problem:** audio at home is never clean. An air conditioner, a TV or people talking are almost always in the background, and a model trained only on clean clips loses 0.184 macro-F1 there, about a quarter of its score (0.705 clean → 0.521 at 0 dB in our experiment). That is why we train on events mixed with our own room recordings.
 - **Scope:** SoundSense is the recognition step: it names one of five sounds or answers "not sure". The smart-home connection and email alerts are not built; they show how the output is meant to be used. Sounds outside the five classes, such as a gunshot or a smoke alarm, would need new classes (future work). Known limitations and planned fixes are listed in [RESULTS.md, section 6](RESULTS.md#6-limitations-and-future-work).
 
 ## Approach
@@ -48,7 +48,7 @@ Team project for Artificial Intelligence [SOC4040], IUT, Fall 2026.
 | `baselines.py` | Majority class and MFCC + logistic regression baselines on all three training sets |
 | `evaluate.py` | Scores one finished model on the test set, once → `test_results.json`, `test_predictions.csv`, confusion matrices |
 | `summarize.py` | Collects every run into `runs/results.csv` and `runs/results.md` |
-| `analysis.py` | Model choice, bootstrap checks, error analysis and plots → `runs/analysis/` |
+| `analysis.py` | Model choice, bootstrap checks (by event and by source recording), error analysis and plots → `runs/analysis/` |
 | `predict.py` | Loads a trained model for the app; chooses the "not sure" threshold on validation |
 | `background_test.py` | Scores the model on background recordings with no event (false alarms) |
 | `dataset_test.py` | Small check that the clips load as a PyTorch dataset |
@@ -61,10 +61,12 @@ Team project for Artificial Intelligence [SOC4040], IUT, Fall 2026.
 | Path | Contents |
 |---|---|
 | `adapter_for_app.py` | App-side preprocessing: files or microphone audio → model input, with input checks and a silence gate |
-| `app/backend/` | Go API (`cmd/server`) and Python inference service (`inference_service.py`); setup in [app/backend/README.md](app/backend/README.md) |
+| `app/backend/` | Go API (`cmd/server`) and Python inference service (`inference_service.py`) |
 | `app/frontend/` | React + TypeScript interface (upload and live microphone) |
-| `SoundSense_presentation.pptx` | The 8-slide presentation |
-| `SoundSense_context.md` | Planning record: grading, plan, roles, decisions |
+| `app/README.md` | How to set up and run the app |
+| `SoundSense_presentation_v2.pptx` | The 8-slide presentation |
+| `SoundSense_report.pdf` | The project report |
+| `SoundSense_context.md` | Early planning record (superseded by this README and RESULTS.md) |
 
 ## Getting started
 
@@ -100,7 +102,7 @@ The first run computes and caches log-mels in `cache/`. Every reported run, with
 
 ### Run the app
 
-1. **Backend** (two processes): follow [app/backend/README.md](app/backend/README.md). The Python service loads `runs/deep_aug_set3_seed42` and listens on port 8001; the Go API listens on port 9999.
+1. **Backend** (two processes): follow [app/README.md](app/README.md). The Python service loads `runs/deep_aug_set3_seed42` and listens on port 8001; the Go API listens on port 8888.
 2. **Front end**, in a third terminal:
 
    ```
@@ -109,7 +111,7 @@ The first run computes and caches log-mels in `cache/`. Every reported run, with
    npm run dev
    ```
 
-3. Open http://localhost:5173, then upload a WAV file (for example from `data/examples/`) or turn on the microphone.
+3. Open http://localhost:5177, then upload a WAV file (for example from `data/examples/`) or turn on the microphone.
 
 ## Data at a glance
 
@@ -122,7 +124,7 @@ The first run computes and caches log-mels in `cache/`. Every reported run, with
 - **Folds are never reshuffled.** A mixed clip inherits the fold of its source clip.
 - **No leakage.** Each background recording is cut into 4 s blocks dealt about 70/15/15 to train/val/test. No source clip and no stretch of background audio is in two splits.
 - **Even use.** Each place is used equally often within every split and class, and training SNRs cover 0–20 dB evenly.
-- **Same piece in both forms.** An original clip and its mix contain the same 2 s piece of the event at the same position, so the two differ only by the background.
+- **Same piece in both forms.** An original clip and its mix contain the same 2 s piece of the event at the same position, so the two differ only by the background. Exception: the few events mixed twice (7 in train, 11 in val, 7 engine_idling events in test) get a new background and usually a new crop the second time, so 18 test mixes use a different piece from their clean clip.
 
 ## Useful facts for development
 
@@ -149,7 +151,7 @@ The first run computes and caches log-mels in `cache/`. Every reported run, with
 - [x] Evaluation, confusion matrix, error analysis, background-only test
 - [x] Web app (upload and live microphone)
 - [x] Presentation
-- [ ] Report (eClass)
+- [x] Report (`SoundSense_report.pdf`)
 
 ## What we built and what we reused
 

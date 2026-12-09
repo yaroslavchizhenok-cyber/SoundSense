@@ -1,5 +1,7 @@
 # SoundSense: chat context (11–17 Nov 2026)
 
+> **Superseded.** This is the early planning record, kept for history. Several details below changed later (for example the gain range, the main metric and the team roles). The current facts are in [README.md](README.md), [RESULTS.md](RESULTS.md) and `SoundSense_report.pdf`.
+
 Compressed record of the planning chat. Where decisions changed, only the latest one is listed as current.
 
 ## Project
