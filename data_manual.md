@@ -19,7 +19,7 @@ Every clip, original or mixed, has the same format: **2 s, 16 kHz, mono, 16-bit 
 - **Original clips** are UrbanSound8K clips converted to that format by `adapter.py`.
 - **Mixed clips** are the same events mixed by `synthesizer.py` over the team's own background recordings (house, kitchen, lecture, room, university) at a chosen signal-to-noise ratio (SNR).
 
-An original clip and its mix contain the same 2 s piece of the event at the same position; they differ only by the background.
+An original clip and its mix contain the same 2 s piece of the event at the same position; they differ only by the background. The original clip matches the event's first mix; an event mixed twice may get a different piece in its second mix (see *Repeated events* below).
 
 Folds are fixed by UrbanSound8K and never reshuffled: **folds 1–8 train, fold 9 validation, fold 10 test**.
 
@@ -159,8 +159,8 @@ For per-condition test scores, keep `r["condition"]` next to each prediction.
 ## 6. Facts to keep in mind
 
 - **children_playing has 793 training clips**, not 800. Seven of its clips use a compressed format (MS-ADPCM) that cannot be read. Macro-F1 is not affected by this small imbalance.
-- **Repeated events in val and test.** engine_idling has only 89 clips in fold 9 and 93 in fold 10, so 11 val mixes and 7 test mixes reuse an event with a different crop and background.
-- **Each test event appears four times:** once clean and at 20, 10 and 0 dB. Compare conditions with each other; don't treat the 1,993 test rows as 1,993 independent events.
+- **Repeated events in val and test.** engine_idling has only 89 clips in fold 9 and 93 in fold 10, so 11 val events and 7 test events are mixed twice (7 train events too). The second mix always has a different background and usually a different 2 s crop: in test, 6 of the 7 repeated events get a new crop (`102857-5-0-24` keeps the same one), so 18 test mixes differ from their clean clip in the event piece.
+- **Test events appear four or seven times:** 486 events appear four times (clean and at 20, 10 and 0 dB); the 7 repeated engine_idling events appear seven times (clean and two sets of three mixes). 493 clean + 1,500 mixed = 1,993 rows. Compare conditions with each other; don't treat the 1,993 test rows as 1,993 independent events, and note that events cut from the same Freesound recording are not independent either (79 recordings in test).
 - **air_conditioner validation is weak.** Only 22 of its 100 fold-9 clips are salience 1 (foreground), so its validation score is noisy.
 - **Expected confusions:** air_conditioner vs engine_idling (both steady low hums), and children_playing vs street_music. Check the confusion matrix for these first.
 - **Little background audio.** All mixes come from about 5 minutes of the team's recordings (about 40 s per place for training, 8 s each for val and test). Test backgrounds are unheard stretches of the same rooms, so mixed-test scores are somewhat optimistic for brand-new rooms.

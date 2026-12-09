@@ -6,10 +6,10 @@ SoundSense runs locally with a React frontend, a Go API, and a Python audio infe
 
 ## Get the code
 
-If you already have the repository, open a terminal in its root. Otherwise, clone the app branch:
+If you already have the repository, open a terminal in its root. Otherwise, clone it:
 
 ```sh
-git clone --branch person_E https://github.com/yaroslavchizhenok-cyber/SoundSense.git
+git clone https://github.com/yaroslavchizhenok-cyber/SoundSense.git
 cd SoundSense
 ```
 

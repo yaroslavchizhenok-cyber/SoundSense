@@ -22,20 +22,32 @@ recordings at 20, 10 and 0 dB signal-to-noise (1,993 clips). Fold 9 was used for
 ![Macro-F1 against noise level](runs/analysis/snr_curves.png)
 
 Because there is one training run per configuration, each difference below was checked with a paired
-bootstrap over the 493 test events (2,000 resamples; the clean clip and its three mixes are resampled
-together, since they are the same event). "Clear" means the 95% interval excludes zero.
+bootstrap (2,000 resamples), grouped in two ways:
 
-| Comparison | Difference in macro-F1 | 95% interval | |
-|---|---|---|---|
-| Mixed only vs original only | +0.126 | 0.099 – 0.154 | clear |
-| Half / half vs original only | +0.100 | 0.073 – 0.129 | clear |
-| Mixed only vs half / half | +0.026 | 0.004 – 0.049 | clear, small |
-| … clean clips only, mixed only vs half / half | +0.018 | −0.009 – 0.046 | not clear |
-| … 0 dB only, mixed only vs original only | +0.196 | 0.156 – 0.240 | clear |
-| Augmentation (deep, half / half) | +0.025 | 0.001 – 0.051 | clear, small |
-| Deep + batch norm vs small CNN | +0.094 | 0.063 – 0.126 | clear |
-| Final CNN vs MFCC baseline (both mixed only) | +0.142 | 0.103 – 0.184 | clear |
-| CNN vs MFCC baseline, both original only | +0.026 | −0.014 – 0.063 | not clear |
+- **by event:** the 493 test events; an event's clean clip and its mixes are resampled together
+  (`analysis.py`, under `significance`);
+- **by recording:** the 79 Freesound recordings the test events were cut from; all clips of one
+  recording are resampled together. UrbanSound8K slices of one recording sound alike, so this is the
+  stricter check. Same code and seed, with events grouped by the recording ID (the first number of
+  the file name); results under `significance_by_recording` in `runs/analysis/analysis.json`.
+
+"Clear" means both 95% intervals exclude zero; "depends on grouping" means only the by-event interval does.
+
+| Comparison | Difference in macro-F1 | 95% interval, by event | 95% interval, by recording | |
+|---|---|---|---|---|
+| Mixed only vs original only | +0.126 | 0.099 – 0.154 | 0.080 – 0.202 | clear |
+| Half / half vs original only | +0.100 | 0.073 – 0.129 | 0.056 – 0.155 | clear |
+| Mixed only vs half / half | +0.026 | 0.004 – 0.049 | −0.009 – 0.079 | depends on grouping |
+| … clean clips only, mixed only vs half / half | +0.018 | −0.009 – 0.046 | −0.023 – 0.084 | not clear |
+| … 0 dB only, mixed only vs original only | +0.196 | 0.156 – 0.240 | 0.117 – 0.257 | clear |
+| Augmentation (deep, half / half) | +0.025 | 0.001 – 0.051 | −0.029 – 0.071 | depends on grouping |
+| Deep + batch norm vs small CNN | +0.094 | 0.063 – 0.126 | 0.043 – 0.162 | clear |
+| Final CNN vs MFCC baseline (both mixed only) | +0.142 | 0.103 – 0.184 | 0.043 – 0.216 | clear |
+| CNN vs MFCC baseline, both original only | +0.026 | −0.014 – 0.063 | −0.096 – 0.108 | not clear |
+
+So the main result (mixed audio vs clean audio for training) holds under both checks. The two small
+gains, mixed only over half / half and augmentation, are positive on these test events but not
+clear once whole recordings are resampled.
 
 ## 2. What the experiments show
 
@@ -43,9 +55,11 @@ together, since they are the same event). "Clear" means the 95% interval exclude
   training on mixes instead of clean clips raises overall macro-F1 from 0.65 to 0.78, and at 0 dB from
   0.52 to 0.72. It also does not hurt clean clips: mixed-only is 0.80 on clean audio versus 0.70 for
   original-only. Half / half sits in between, closer to mixed-only.
-- **Noise robustness.** Every model loses accuracy as noise rises (a sanity check that the noise levels
-  are real). The final model loses only 0.08 from clean to 0 dB; the original-only model loses 0.18.
-- **Model steps.** Going deeper with batch norm adds about 0.09; augmentation adds a further 0.03.
+- **Noise robustness.** Every trained model scores lower at each step from 20 to 10 to 0 dB (a sanity
+  check that the noise levels are real; the majority-class baseline scores the same at every level).
+  The final model loses only 0.08 from clean to 0 dB; the original-only model loses 0.18.
+- **Model steps.** Going deeper with batch norm adds about 0.09; augmentation adds a further 0.03, a
+  gain that is not clear when grouped by recording (section 1).
   The small CNN was still improving when it hit the 50-epoch limit, so its score is a lower bound.
 - **Baselines.** The majority class scores 0.07, so every model has clearly learned something.
   The MFCC baseline (0.62–0.63) is as good as the small CNN. A CNN trained only on clean clips is not
@@ -54,7 +68,7 @@ together, since they are the same event). "Clear" means the 95% interval exclude
 ## 3. Final model
 
 **Deep CNN + augmentation trained on mixed audio (`runs/deep_aug_set3_seed42`)**, chosen because it has
-the best validation macro-F1 (0.745; the next best was 0.729). On test it is also best in every
+the best validation macro-F1 (0.744; the next best was 0.729). On test it is also best in every
 condition: 0.80 clean, 0.80 at 20 dB, 0.79 at 10 dB, 0.72 at 0 dB, 0.78 overall (77.6% accuracy).
 
 ## 4. Confusion matrix
@@ -104,10 +118,10 @@ itself rather than with noise: a hum that truly sounds like an air conditioner, 
 sound is louder than the labelled one. The 25 most confident are listed in
 `runs/analysis/confident_errors.csv` for blind listening.
 
-**Blind listening of these 25 clips** (I choose one of the five classes or "unclear" without
+**Blind listening of these 25 clips** (one team member chose one of the five classes or "unclear" without
 seeing the label or the prediction; results in `runs/analysis/blind_listening.csv`):
 
-| What I heard | Clips |
+| What was heard | Clips |
 |---|---|
 | The labelled class (a real model mistake) | 9 |
 | The class the model predicted | 8 |
@@ -118,7 +132,7 @@ So in 16 of the 25 most confident mistakes, a human could not confirm the label 
 labelled sound UrbanSound8K marks as *background* fall in this group: none was heard as the label. For
 example, `77927` (labelled dog bark) was heard as street music in four of its five versions, which is what
 the model said. Of the 9 real model mistakes, 4 are engine idling heard as air conditioner at 0 dB, and
-I also found these two classes hard to tell apart. This supports points 1 and 3 above: part of the
+we also found these two classes hard to tell apart. This supports points 1 and 3 above: part of the
 error comes from labels describing faint background sounds, and part from two classes that sound alike.
 
 **"Not sure" threshold.** The threshold is chosen on validation and only measured here. Rule: the
@@ -146,8 +160,11 @@ only the validation and test blocks of each recording, which were never mixed in
 
 | Silence gate | Silent | "Not sure" | Wrong label (false alarm) | Wrong labels |
 |---|---|---|---|---|
-| −50 dBFS (`adapter_for_app.py`) | 36 | 8 | 16 (27%) | all dog bark |
-| −60 dBFS (deployed backend) | 20 | 12 | 28 (47%) | 27 dog bark, 1 air conditioner |
+| **−60 dBFS (deployed backend)** | 20 | 12 | **28 (47%)** | 27 dog bark, 1 air conditioner |
+| −50 dBFS (alternative: default in `adapter_for_app.py`) | 36 | 8 | 16 (27%) | all dog bark |
+
+**At the deployed setting, 47% of background-only windows get a false label.** The −50 dBFS row shows
+what a stricter gate would give.
 
 The silence gate does most of the work: the quiet house and kitchen recordings are skipped almost
 entirely. But once a window is loud enough to be classified, the model names a sound in about 70% of
@@ -163,15 +180,17 @@ would add sounds a smart home should alert on, such as a gunshot.
 
 **2. Engine idling and air conditioner sound alike** (26% of all errors, section 5). A 2 s window may
 be too short to tell two steady hums apart.
-*Future work:* longer windows or averaging over several windows before answering, more examples of
-both classes, or one "hum" class if the user does not need to tell them apart.
+*Future work:* train and test on longer windows (the app already averages the 2 s windows of a
+recording into one answer, but that averaging has not been evaluated), more examples of both
+classes, or one "hum" class if the user does not need to tell them apart.
 
 **3. One training seed per model.** Every row of the experiment table is one run with seed 42, so
-small differences between rows (for example 0.745 against 0.729 validation macro-F1) may come from
+small differences between rows (for example 0.744 against 0.729 validation macro-F1) may come from
 random initialisation rather than the method. The bootstrap in section 1 only covers which test
 clips were drawn, not training randomness. The main result is large (mixed only vs original only:
 +0.126 overall, +0.196 at 0 dB), but the small gaps, such as mixed only vs half / half (+0.026) and
-augmentation (+0.025), could change with another seed.
+augmentation (+0.025), could change with another seed; they are also not clear when the test set is
+resampled by recording (section 1).
 *Future work:* train each `deep_aug` variant with three seeds and report the mean and spread.
 
 **4. The noisy test clips are our own mixes.** They use the same mixer and the same five places as
